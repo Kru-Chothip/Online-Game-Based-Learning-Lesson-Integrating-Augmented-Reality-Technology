@@ -1,0 +1,1478 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>บทเรียน: อัลกอริทึมและการแก้ปัญหา (Gamified - Page by Page)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    
+    <!-- MediaPipe Hands for Real Camera AR Hand Tracking -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+
+    <style>
+        body {
+            font-family: 'Prompt', sans-serif;
+            background: linear-gradient(135deg, #1e1b4b 0%, #311042 50%, #4c1d95 100%);
+            min-height: 100vh;
+            color: #1e293b;
+        }
+
+        /* Floating animation for icons */
+        @keyframes float {
+            0% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-12px) rotate(3deg); }
+            100% { transform: translateY(0px) rotate(0deg); }
+        }
+        .animate-float {
+            animation: float 3.5s ease-in-out infinite;
+        }
+
+        /* Page-by-Page Screen Transitions */
+        .page-section {
+            display: none;
+            opacity: 0;
+            transform: scale(0.98) translateY(12px);
+            transition: all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .page-section.active {
+            display: block;
+            opacity: 1;
+            transform: scale(1) translateY(0);
+        }
+
+        /* Glassmorphism Cards */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(16px);
+            border: 2px solid rgba(255, 255, 255, 0.6);
+            box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.4);
+        }
+
+        /* Game Button Hover & Active States */
+        .btn-game {
+            transition: all 0.2s ease;
+            user-select: none;
+        }
+        .btn-game:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 20px -5px rgba(124, 58, 237, 0.4);
+        }
+        .btn-game:active {
+            transform: translateY(1px);
+        }
+
+        /* Glow effects */
+        .glow-effect {
+            box-shadow: 0 0 20px rgba(168, 85, 247, 0.5);
+        }
+
+        /* AR Canvas Frame */
+        .ar-viewport {
+            position: relative;
+            width: 100%;
+            max-width: 680px;
+            aspect-ratio: 4/3;
+            margin: 0 auto;
+            border-radius: 1.5rem;
+            overflow: hidden;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
+            background-color: #0f172a;
+        }
+
+        /* Particle effect */
+        .particle {
+            position: fixed;
+            pointer-events: none;
+            border-radius: 50%;
+            animation: particleAnimation 0.6s forwards ease-out;
+            z-index: 9999;
+        }
+        @keyframes particleAnimation {
+            0% { opacity: 1; transform: translate(0, 0) scale(1); }
+            100% { opacity: 0; transform: translate(var(--tx), var(--ty)) scale(0); }
+        }
+
+        /* Drag & Drop Card Styles */
+        .dnd-card {
+            cursor: grab;
+            transition: all 0.2s ease;
+            user-select: none;
+        }
+        .dnd-card:active {
+            cursor: grabbing;
+            transform: scale(1.03);
+        }
+        .dnd-card.selected {
+            border-color: #8b5cf6 !important;
+            background-color: #f3e8ff !important;
+            box-shadow: 0 0 15px rgba(139, 92, 246, 0.6);
+        }
+        .dnd-slot {
+            transition: all 0.2s ease;
+        }
+        .dnd-slot.highlight {
+            border-color: #a855f7 !important;
+            background-color: #faf5ff !important;
+        }
+
+        /* Matching Card Styles */
+        .match-card {
+            transition: all 0.2s ease;
+        }
+        .match-card.selected {
+            border-color: #8b5cf6 !important;
+            background-color: #f3e8ff !important;
+            transform: scale(1.02);
+            box-shadow: 0 0 15px rgba(139, 92, 246, 0.5);
+        }
+        .match-card.matched {
+            border-color: #10b981 !important;
+            background-color: #ecfdf5 !important;
+            opacity: 0.75;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body class="text-gray-800 antialiased flex flex-col items-center justify-center py-6 px-3 md:px-6">
+
+    <div class="w-full max-w-4xl relative z-10">
+
+        <!-- ==========================================
+             SCREEN 1: หน้าแรก (Login Screen)
+        =========================================== -->
+        <div id="page-login" class="page-section active glass-card rounded-[2.5rem] p-6 md:p-10 text-center max-w-lg mx-auto">
+            <div class="text-7xl md:text-8xl mb-4 animate-float cursor-pointer" onmouseover="sfx.hover()" onclick="sfx.click()">🤖</div>
+            <h1 class="text-3xl md:text-4xl font-black text-transparent bg-clip-text bg-gradient-to-r from-violet-600 to-fuchsia-500 mb-2">เข้าสู่ห้องเรียน</h1>
+            <h2 class="text-lg md:text-xl text-violet-700 font-bold mb-6">วิทยาการคำนวณ หน่วยที่ 1<br>เรื่อง อัลกอริทึมและการแก้ปัญหา</h2>
+            
+            <div class="space-y-4 mb-6 text-left">
+                <div>
+                    <label class="block text-sm font-bold text-violet-800 mb-1 ml-2">ชื่อ-นามสกุล ผู้เรียน</label>
+                    <input type="text" id="studentName" placeholder="เช่น ด.ช. ปัญญา ดีเลิศ" onfocus="sfx.hover()"
+                           class="w-full px-5 py-3.5 rounded-2xl border-2 border-violet-200 focus:border-violet-500 focus:ring-4 focus:ring-violet-200 outline-none transition-all text-base md:text-lg font-medium shadow-inner">
+                </div>
+                <div>
+                    <label class="block text-sm font-bold text-violet-800 mb-1 ml-2">เลขที่</label>
+                    <input type="number" id="studentId" placeholder="เช่น 1" onfocus="sfx.hover()"
+                           class="w-full px-5 py-3.5 rounded-2xl border-2 border-violet-200 focus:border-violet-500 focus:ring-4 focus:ring-violet-200 outline-none transition-all text-base md:text-lg font-medium shadow-inner">
+                </div>
+                <div id="login-error" class="text-rose-500 text-sm font-bold text-center hidden animate-bounce">⚠️ กรุณากรอกชื่อและเลขที่ให้ครบถ้วนนะนักผจญภัย!</div>
+            </div>
+
+            <button onclick="login(event)" onmouseenter="sfx.hover()" class="btn-game glow-effect w-full bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white font-black text-xl md:text-2xl py-4 rounded-full border-b-4 border-violet-800 shadow-lg flex items-center justify-center gap-2">
+                <span>START MISSION</span> 🚀
+            </button>
+        </div>
+
+        <!-- ==========================================
+             SCREEN 2: หน้าแดชบอร์ดหลัก (Dashboard Screen)
+        =========================================== -->
+        <div id="page-dashboard" class="page-section glass-card rounded-[2.5rem] p-6 md:p-8">
+            <!-- Header User Info -->
+            <div class="flex flex-col md:flex-row justify-between items-center mb-6 gap-4 bg-white/80 p-4 rounded-3xl border-2 border-white shadow-sm">
+                <div class="flex items-center gap-4">
+                    <div class="w-14 h-14 bg-gradient-to-tr from-violet-500 to-fuchsia-500 rounded-full flex items-center justify-center text-3xl border-2 border-white shadow">👦🏻</div>
+                    <div>
+                        <h1 class="text-2xl font-black text-violet-900">ศูนย์รวมภารกิจ</h1>
+                        <p class="text-sm md:text-base text-gray-700 font-bold">ผู้เล่น: <span id="display-name" class="text-violet-600">นักเรียน</span></p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-3">
+                    <div class="bg-gradient-to-r from-violet-700 to-fuchsia-700 px-5 py-2.5 rounded-full text-white font-black text-lg shadow flex items-center gap-2">
+                        <span>🏆 คะแนนรวม:</span>
+                        <span id="total-score-display" class="text-yellow-300 text-xl">0</span> / 30
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pre-test Button -->
+            <button onclick="openExternalLink(event, 'https://calendarrb.my.canva.site/voxel-pre-post-unit1p3')" onmouseenter="sfx.hover()" class="btn-game w-full bg-gradient-to-r from-indigo-100 to-blue-100 border-2 border-indigo-400 text-indigo-900 font-bold text-base md:text-lg py-3.5 px-6 rounded-2xl mb-6 shadow flex items-center justify-center gap-3 group">
+                <span class="text-2xl group-hover:rotate-12 transition-transform">📝</span> 
+                <span>แบบทดสอบก่อนเรียน หน่วยที่ 1 อัลกอริทึมและการแก้ปัญหา</span>
+            </button>
+
+            <!-- Stages Grid (3 Main Stages) -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-5 mb-6">
+                <!-- Stage 1 -->
+                <div onclick="startStage(event, 1)" onmouseenter="sfx.hover()" class="btn-game bg-white rounded-3xl p-6 shadow border-b-8 border-violet-500 group cursor-pointer text-center relative overflow-hidden">
+                    <div id="badge-stage-1" class="absolute top-3 right-3 bg-gray-200 text-gray-600 text-xs font-bold px-3 py-1 rounded-full">ยังไม่เริ่ม</div>
+                    <div class="text-5xl mb-3 group-hover:scale-110 transition-transform duration-300">🧩</div>
+                    <h3 class="text-xl font-black text-violet-800">ด่านที่ 1</h3>
+                    <p class="font-bold text-gray-700 text-sm mb-2">การแก้ปัญหาในชีวิตประจำวัน</p>
+                    <div class="text-xs font-semibold text-violet-600 bg-violet-50 py-1 px-3 rounded-full inline-block">10 คะแนน (หน้าต่อหน้า)</div>
+                </div>
+
+                <!-- Stage 2 -->
+                <div onclick="startStage(event, 2)" onmouseenter="sfx.hover()" class="btn-game bg-white rounded-3xl p-6 shadow border-b-8 border-fuchsia-500 group cursor-pointer text-center relative overflow-hidden">
+                    <div id="badge-stage-2" class="absolute top-3 right-3 bg-gray-200 text-gray-600 text-xs font-bold px-3 py-1 rounded-full">ยังไม่เริ่ม</div>
+                    <div class="text-5xl mb-3 group-hover:scale-110 transition-transform duration-300">⚡</div>
+                    <h3 class="text-xl font-black text-fuchsia-800">ด่านที่ 2</h3>
+                    <p class="font-bold text-gray-700 text-sm mb-2">อัลกอริทึม (Algorithm)</p>
+                    <div class="text-xs font-semibold text-fuchsia-600 bg-fuchsia-50 py-1 px-3 rounded-full inline-block">10 คะแนน</div>
+                </div>
+
+                <!-- Stage 3 -->
+                <div onclick="startStage(event, 3)" onmouseenter="sfx.hover()" class="btn-game bg-white rounded-3xl p-6 shadow border-b-8 border-emerald-500 group cursor-pointer text-center relative overflow-hidden">
+                    <div id="badge-stage-3" class="absolute top-3 right-3 bg-gray-200 text-gray-600 text-xs font-bold px-3 py-1 rounded-full">ยังไม่เริ่ม</div>
+                    <div class="text-5xl mb-3 group-hover:scale-110 transition-transform duration-300">🎮</div>
+                    <h3 class="text-xl font-black text-emerald-800">ด่านที่ 3</h3>
+                    <p class="font-bold text-gray-700 text-sm mb-2">เกมการแก้ปัญหา</p>
+                    <div class="text-xs font-semibold text-emerald-600 bg-emerald-50 py-1 px-3 rounded-full inline-block">10 คะแนน</div>
+                </div>
+            </div>
+
+            <!-- Post-test Button -->
+            <button onclick="openExternalLink(event, 'https://calendarrb.my.canva.site/voxel-pre-post-unit1p3')" onmouseenter="sfx.hover()" class="btn-game w-full bg-gradient-to-r from-rose-100 to-pink-100 border-2 border-rose-400 text-rose-900 font-bold text-base md:text-lg py-3.5 px-6 rounded-2xl mb-6 shadow flex items-center justify-center gap-3 group">
+                <span class="text-2xl group-hover:-rotate-12 transition-transform">🏆</span> 
+                <span>แบบทดสอบหลังเรียน หน่วยที่ 1 อัลกอริทึมและการแก้ปัญหา</span>
+            </button>
+
+            <!-- Certificate Button -->
+            <div class="text-center">
+                <button onclick="finishAllStages(event)" onmouseenter="sfx.hover()" class="btn-game glow-effect bg-gradient-to-r from-amber-400 to-orange-500 text-white font-black text-lg py-3.5 px-8 rounded-full border-b-4 border-orange-700 shadow-md">
+                    🏅 ดูสรุปคะแนนและรับเกียรติบัตร 🎓
+                </button>
+            </div>
+        </div>
+
+        <!-- ==========================================
+             SCREEN 3: [ด่าน 1 - หน้า 1/3] ศึกษาเนื้อหาบทเรียน
+        =========================================== -->
+        <div id="page-stage1-step1" class="page-section glass-card rounded-[2.5rem] p-5 md:p-8">
+            <!-- Navigation bar -->
+            <div class="flex justify-between items-center mb-6 bg-white/90 p-3.5 rounded-2xl shadow-sm border border-white">
+                <button onclick="showPage(event, 'page-dashboard')" onmouseenter="sfx.hover()" class="btn-game bg-white text-gray-700 px-4 py-2 rounded-full shadow border border-gray-200 font-bold text-sm flex items-center gap-2">
+                    <span>🏠</span> แดชบอร์ด
+                </button>
+                <div class="text-center">
+                    <h2 class="text-lg md:text-xl font-black text-violet-800">ด่านที่ 1: การแก้ปัญหาในชีวิตประจำวัน</h2>
+                    <span class="text-xs font-bold bg-violet-100 text-violet-700 px-3 py-0.5 rounded-full">หน้า 1 จาก 3: ศึกษาเนื้อหา</span>
+                </div>
+                <div class="bg-violet-100 text-violet-900 px-4 py-1.5 rounded-full font-black text-xs md:text-sm border border-violet-300">
+                    ด่านที่ 1
+                </div>
+            </div>
+
+            <!-- Main Lesson Concept Content Card -->
+            <div class="bg-white rounded-3xl p-6 md:p-8 shadow-inner border-2 border-violet-100 mb-6">
+                <div class="flex items-center gap-3 mb-4 border-b border-violet-100 pb-3">
+                    <span class="text-4xl">📚</span>
+                    <div>
+                        <h3 class="text-xl md:text-2xl font-black text-violet-900">1. การแก้ปัญหาในชีวิตประจำวัน</h3>
+                        <p class="text-xs md:text-sm text-violet-600 font-bold">วิทยาการคำนวณ ประถมศึกษาปีที่ 3</p>
+                    </div>
+                </div>
+
+                <p class="text-base md:text-lg text-gray-700 font-medium mb-6 leading-relaxed bg-violet-50/80 p-4 rounded-2xl border border-violet-100">
+                    "แต่ละคนเมื่อพบสถานการณ์หรือเหตุการณ์ต่างๆ ที่เป็นปัญหา อาจมีวิธีการและขั้นตอนในการแก้ปัญหาที่แตกต่างกันไป โดยผลลัพธ์ที่ได้จะเหมือนหรือแตกต่างกันก็ได้ ซึ่งประกอบด้วย <strong>4 ขั้นตอนสำคัญ</strong> ดังนี้"
+                </p>
+
+                <!-- 4 Steps Visual Cards Grid -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+                    <div class="bg-gradient-to-br from-violet-500 to-indigo-600 text-white p-5 rounded-2xl shadow-md flex items-start gap-4">
+                        <div class="w-10 h-10 bg-white text-violet-700 rounded-full font-black text-xl flex items-center justify-center shrink-0 shadow">1</div>
+                        <div>
+                            <h4 class="font-black text-base md:text-lg mb-1 text-yellow-300">พิจารณาและทำความเข้าใจปัญหา</h4>
+                            <p class="text-xs md:text-sm font-normal text-violet-100 leading-snug">ทำความเข้าใจว่าปัญหาคืออะไร เกิดจากอะไร และมีข้อมูลอะไรบ้างที่เกี่ยวข้อง</p>
+                        </div>
+                    </div>
+
+                    <div class="bg-gradient-to-br from-fuchsia-500 to-purple-600 text-white p-5 rounded-2xl shadow-md flex items-start gap-4">
+                        <div class="w-10 h-10 bg-white text-fuchsia-700 rounded-full font-black text-xl flex items-center justify-center shrink-0 shadow">2</div>
+                        <div>
+                            <h4 class="font-black text-base md:text-lg mb-1 text-yellow-300">วางแผนการแก้ปัญหา</h4>
+                            <p class="text-xs md:text-sm font-normal text-fuchsia-100 leading-snug">กำหนดลำดับขั้นตอนและเลือกวิธีการแก้ปัญหาที่เหมาะสมที่สุด</p>
+                        </div>
+                    </div>
+
+                    <div class="bg-gradient-to-br from-pink-500 to-rose-600 text-white p-5 rounded-2xl shadow-md flex items-start gap-4">
+                        <div class="w-10 h-10 bg-white text-rose-700 rounded-full font-black text-xl flex items-center justify-center shrink-0 shadow">3</div>
+                        <div>
+                            <h4 class="font-black text-base md:text-lg mb-1 text-yellow-300">ลงมือแก้ปัญหา</h4>
+                            <p class="text-xs md:text-sm font-normal text-rose-100 leading-snug">ปฏิบัติตามขั้นตอนที่ได้วางแผนไว้ทีละขั้นตอนอย่างตั้งใจ</p>
+                        </div>
+                    </div>
+
+                    <div class="bg-gradient-to-br from-emerald-500 to-teal-600 text-white p-5 rounded-2xl shadow-md flex items-start gap-4">
+                        <div class="w-10 h-10 bg-white text-emerald-700 rounded-full font-black text-xl flex items-center justify-center shrink-0 shadow">4</div>
+                        <div>
+                            <h4 class="font-black text-base md:text-lg mb-1 text-yellow-300">ตรวจสอบผลการแก้ปัญหา</h4>
+                            <p class="text-xs md:text-sm font-normal text-emerald-100 leading-snug">ประเมินผลลัพธ์ว่าแก้ปัญหาได้สำเร็จหรือไม่ หากไม่สำเร็จให้ย้อนกลับไปปรับปรุง</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Page Step Navigation Control -->
+            <div class="flex justify-between items-center pt-2">
+                <button onclick="showPage(event, 'page-dashboard')" class="btn-game bg-white text-gray-700 font-bold px-6 py-3 rounded-full border border-gray-300 shadow">
+                    ⬅️ ย้อนกลับ
+                </button>
+                <button onclick="goToStage1Step(2)" onmouseenter="sfx.hover()" class="btn-game glow-effect bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white font-black text-base md:text-lg px-8 py-3.5 rounded-full border-b-4 border-violet-800 shadow-lg flex items-center gap-2">
+                    <span>ไปทำเกมตอบคำถาม AR (หน้า 2/3)</span> ➔
+                </button>
+            </div>
+        </div>
+
+        <!-- ==========================================
+             SCREEN 4: [ด่าน 1 - หน้า 2/3] เกม AR ตรวจจับมือซ้าย-มือขวา
+        =========================================== -->
+        <div id="page-stage1-step2" class="page-section glass-card rounded-[2.5rem] p-5 md:p-8">
+            <!-- Navigation bar -->
+            <div class="flex justify-between items-center mb-4 bg-white/90 p-3.5 rounded-2xl shadow-sm border border-white">
+                <button onclick="goToStage1Step(1)" onmouseenter="sfx.hover()" class="btn-game bg-white text-gray-700 px-4 py-2 rounded-full shadow border border-gray-200 font-bold text-sm flex items-center gap-1">
+                    <span>⬅️</span> หน้า 1 (เนื้อหา)
+                </button>
+                <div class="text-center">
+                    <h2 class="text-base md:text-xl font-black text-violet-800">ด่านที่ 1: เกมตอบคำถาม AR</h2>
+                    <span class="text-xs font-bold bg-fuchsia-100 text-fuchsia-700 px-3 py-0.5 rounded-full">หน้า 2 จาก 3: AR Camera Game</span>
+                </div>
+                <div class="bg-violet-100 text-violet-900 px-3 py-1 rounded-full font-black text-xs md:text-sm border border-violet-300">
+                    คะแนนส่วนนี้: <span id="ar-score-text" class="text-amber-600 text-base">0</span>/5
+                </div>
+            </div>
+
+            <!-- AR Camera Section -->
+            <div class="bg-white rounded-3xl p-4 md:p-6 shadow-inner border-2 border-violet-100 space-y-4 mb-4">
+                <div class="flex flex-col sm:flex-row justify-between items-center bg-gradient-to-r from-violet-100 to-fuchsia-100 p-3 rounded-2xl border border-violet-200 gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="text-3xl animate-pulse">📸🥽</span>
+                        <div>
+                            <h4 class="font-black text-violet-900 text-sm md:text-base">ระบบ AR ตรวจจับมือซ้าย (🖐️) และมือขวา (🤚)</h4>
+                            <p class="text-xs text-violet-700 font-medium">ยื่นมือซ้ายไปแตะเป้าซ้าย หรือยื่นมือขวาไปแตะเป้าขวาบนกล้องเพื่อเลือกคำตอบ</p>
+                        </div>
+                    </div>
+                    <button id="toggle-camera-btn" onclick="toggleArCamera(event)" onmouseenter="sfx.hover()" class="btn-game bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white font-black px-4 py-2.5 rounded-xl text-xs md:text-sm shadow border-b-2 border-violet-800 shrink-0">
+                        🎥 เปิดกล้อง AR
+                    </button>
+                </div>
+
+                <!-- AR Viewport Canvas Area -->
+                <div class="ar-viewport relative border-4 border-violet-400">
+                    <!-- Hidden Video Element for MediaPipe Input -->
+                    <video id="ar-webcam" class="hidden" playsinline muted></video>
+                    
+                    <!-- Overlay Render Canvas -->
+                    <canvas id="ar-canvas" class="w-full h-full block cursor-pointer"></canvas>
+
+                    <!-- Status Badge Overlay -->
+                    <div id="ar-hand-status" class="absolute top-3 left-3 bg-black/70 backdrop-blur-md text-white text-xs font-bold px-3 py-1.5 rounded-full flex items-center gap-2 z-10 border border-white/20">
+                        <span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping"></span>
+                        <span id="ar-hand-text">รอกล้อง/ตรวจจับมือ...</span>
+                    </div>
+
+                    <!-- Progress Overlay -->
+                    <div class="absolute top-3 right-3 bg-violet-900/90 backdrop-blur-md text-yellow-300 text-xs font-black px-3 py-1.5 rounded-full border border-yellow-300/40 z-10">
+                        <span id="quiz-progress-text">ข้อที่ 1 / 5</span>
+                    </div>
+                </div>
+
+                <!-- Question HUD Box -->
+                <div class="bg-slate-900 text-white p-4 rounded-2xl border-2 border-violet-400 shadow-md">
+                    <div class="text-xs text-violet-300 font-bold mb-1 uppercase tracking-wider flex justify-between">
+                        <span>🎮 โจทย์คำถาม AR</span>
+                        <span class="text-amber-300">ข้อ <span id="hud-q-num">1</span> จาก 5</span>
+                    </div>
+                    <h3 id="quiz-question-text" class="text-base md:text-lg font-black leading-snug text-yellow-200">
+                        คำถามจะแสดงตรงนี้...
+                    </h3>
+                </div>
+
+                <!-- Touch / Click Options Fallback Buttons -->
+                <div class="bg-violet-50 p-3 rounded-2xl border border-violet-200">
+                    <div class="text-xs font-bold text-violet-700 mb-2 text-center">👇 สามารถใช้เมาส์หรือการแตะสัมผัสหน้าจอเลือกคำตอบโดยตรงได้:</div>
+                    <div id="quiz-options-container" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <!-- Options injected by JS -->
+                    </div>
+                </div>
+
+                <!-- Feedback Explanation Box -->
+                <div id="quiz-feedback-box" class="hidden p-4 rounded-2xl font-bold text-sm md:text-base border-2"></div>
+            </div>
+
+            <!-- Page Step Navigation Control -->
+            <div class="flex justify-between items-center">
+                <button onclick="goToStage1Step(1)" class="btn-game bg-white text-gray-700 font-bold px-6 py-3 rounded-full border border-gray-300 shadow">
+                    ⬅️ ย้อนกลับ (หน้า 1)
+                </button>
+                <button id="quiz-next-btn" onclick="nextQuizQuestion()" class="hidden btn-game glow-effect bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white font-black text-base px-8 py-3.5 rounded-full shadow border-b-4 border-violet-800">
+                    ข้อถัดไป ➔
+                </button>
+            </div>
+        </div>
+
+        <!-- ==========================================
+             SCREEN 5: [ด่าน 1 - หน้า 3/3] กิจกรรมลากวาง 4 ขั้นตอน
+        =========================================== -->
+        <div id="page-stage1-step3" class="page-section glass-card rounded-[2.5rem] p-5 md:p-8">
+            <!-- Navigation bar -->
+            <div class="flex justify-between items-center mb-6 bg-white/90 p-3.5 rounded-2xl shadow-sm border border-white">
+                <button onclick="goToStage1Step(2)" onmouseenter="sfx.hover()" class="btn-game bg-white text-gray-700 px-4 py-2 rounded-full shadow border border-gray-200 font-bold text-sm flex items-center gap-1">
+                    <span>⬅️</span> หน้า 2 (เกม AR)
+                </button>
+                <div class="text-center">
+                    <h2 class="text-base md:text-xl font-black text-fuchsia-800">ด่านที่ 1: กิจกรรมปฏิบัติ</h2>
+                    <span class="text-xs font-bold bg-emerald-100 text-emerald-700 px-3 py-0.5 rounded-full">หน้า 3 จาก 3: ลากวาง 4 ขั้นตอน</span>
+                </div>
+                <div class="bg-fuchsia-100 text-fuchsia-900 px-3 py-1 rounded-full font-black text-xs md:text-sm border border-fuchsia-300">
+                    คะแนนส่วนนี้: <span id="dnd-score-text" class="text-emerald-600 text-base">0</span>/5
+                </div>
+            </div>
+
+            <!-- Drag & Drop Interactive Container -->
+            <div class="bg-white rounded-3xl p-5 md:p-8 shadow-inner border-2 border-fuchsia-100 space-y-6 mb-6">
+                <div class="text-center">
+                    <h3 class="text-lg md:text-xl font-black text-fuchsia-900 mb-1">🎮 กิจกรรมลากวางเรียงลำดับ 4 ขั้นตอนการแก้ปัญหา</h3>
+                    <p class="text-xs md:text-sm text-gray-600 font-medium">ลากบัตรคำ (หรือแตะที่บัตรคำแล้วแตะกล่องเป้าหมาย) เรียงลำดับขั้นตอนการแก้ปัญหาให้ถูกต้องตั้งแต่ขั้นตอนที่ 1 ถึง 4</p>
+                </div>
+
+                <!-- Source Card Pool -->
+                <div class="bg-fuchsia-50/80 p-4 rounded-2xl border-2 border-dashed border-fuchsia-300">
+                    <h4 class="text-xs font-black text-fuchsia-800 uppercase tracking-wider mb-2 text-center">คลังบัตรคำขั้นตอน (แตะหรือลากเพื่อเลือก)</h4>
+                    <div id="dnd-cards-pool" class="grid grid-cols-1 sm:grid-cols-2 gap-3 min-h-[90px]">
+                        <!-- Draggable items injected by JS -->
+                    </div>
+                </div>
+
+                <!-- Target Slots -->
+                <div class="space-y-3">
+                    <h4 class="text-xs font-black text-violet-800 uppercase tracking-wider text-center">ลำดับขั้นตอนการแก้ปัญหาที่ถูกต้อง (ช่องวาง)</h4>
+                    <div id="dnd-slots-container" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <!-- Slots injected by JS -->
+                    </div>
+                </div>
+
+                <div class="flex flex-col items-center gap-2 border-t border-gray-200 pt-4">
+                    <button onclick="checkDragAndDropStage1(event)" onmouseenter="sfx.hover()" class="btn-game bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white font-black text-base py-3 px-8 rounded-full border-b-4 border-violet-800 shadow-md">
+                        🎯 ตรวจคำตอบเรียงลำดับ
+                    </button>
+                    <div id="dnd-status-msg" class="text-center font-bold text-sm min-h-[24px]"></div>
+                </div>
+            </div>
+
+            <!-- Page Step Navigation Control -->
+            <div class="flex justify-between items-center">
+                <button onclick="goToStage1Step(2)" class="btn-game bg-white text-gray-700 font-bold px-6 py-3 rounded-full border border-gray-300 shadow">
+                    ⬅️ ย้อนกลับ (หน้า 2)
+                </button>
+                <button onclick="finishStageAndReturn(event)" onmouseenter="sfx.hover()" class="btn-game glow-effect bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-black text-base md:text-lg px-8 py-3.5 rounded-full border-b-4 border-emerald-800 shadow-lg flex items-center gap-2">
+                    <span>🏁 บันทึกคะแนน & กลับแดชบอร์ด</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- ==========================================
+             SCREEN 6: [ด่านที่ 2 และ 3] กิจกรรมจับคู่
+        =========================================== -->
+        <div id="page-matching-stage" class="page-section glass-card rounded-[2.5rem] p-5 md:p-8">
+            <div class="flex justify-between items-center mb-6 bg-white/90 p-3.5 rounded-2xl shadow-sm border border-white">
+                <button onclick="showPage(event, 'page-dashboard')" onmouseenter="sfx.hover()" class="btn-game bg-white text-gray-700 px-4 py-2 rounded-full shadow border border-gray-200 font-bold text-sm flex items-center gap-1">
+                    <span>🏠</span> แดชบอร์ด
+                </button>
+                <div class="text-center">
+                    <h2 id="matching-stage-header-title" class="text-lg md:text-xl font-black text-fuchsia-800">ด่านที่ 2</h2>
+                    <span class="text-xs font-bold bg-fuchsia-100 text-fuchsia-700 px-3 py-0.5 rounded-full">กิจกรรมจับคู่โยงเส้น</span>
+                </div>
+                <div class="bg-fuchsia-100 text-fuchsia-900 px-3 py-1 rounded-full font-black text-xs md:text-sm border border-fuchsia-300">
+                    คะแนน: <span id="matching-current-score" class="text-amber-600 text-base">0</span>/10
+                </div>
+            </div>
+
+            <div class="bg-white rounded-3xl p-5 md:p-8 shadow-inner border-2 border-fuchsia-100 mb-6">
+                <div class="text-center mb-6">
+                    <h3 id="matching-title-text" class="text-lg md:text-xl font-black text-fuchsia-800 mb-1">กิจกรรมจับคู่</h3>
+                    <p class="text-xs md:text-sm text-gray-600 font-medium">คลิกเลือกรายการฝั่งซ้าย 1 รายการ แล้วคลิกเลือกคำตอบฝั่งขวาที่ถูกต้องเพื่อจับคู่</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6 mb-6">
+                    <!-- Left Column -->
+                    <div class="space-y-3">
+                        <h4 class="font-bold text-sm text-violet-800 text-center bg-violet-50 py-1.5 rounded-xl border border-violet-200">ฝั่งซ้าย (โจทย์/สัญลักษณ์)</h4>
+                        <div id="matching-left-list" class="space-y-2.5"></div>
+                    </div>
+                    <!-- Right Column -->
+                    <div class="space-y-3">
+                        <h4 class="font-bold text-sm text-fuchsia-800 text-center bg-fuchsia-50 py-1.5 rounded-xl border border-fuchsia-200">ฝั่งขวา (คำอธิบาย/คู่จับ)</h4>
+                        <div id="matching-right-list" class="space-y-2.5"></div>
+                    </div>
+                </div>
+
+                <div id="matching-status-msg" class="text-center font-bold text-sm text-emerald-600 mb-2 min-h-[24px]"></div>
+            </div>
+
+            <div class="flex justify-between items-center">
+                <button onclick="showPage(event, 'page-dashboard')" class="btn-game bg-white text-gray-700 font-bold px-6 py-3 rounded-full border border-gray-300 shadow">
+                    ⬅️ ย้อนกลับแดชบอร์ด
+                </button>
+                <button onclick="finishStageAndReturn(event)" onmouseenter="sfx.hover()" class="btn-game glow-effect bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-black text-base md:text-lg px-8 py-3.5 rounded-full border-b-4 border-emerald-800 shadow-md">
+                    🏁 บันทึกคะแนน & กลับแดชบอร์ด
+                </button>
+            </div>
+        </div>
+
+        <!-- ==========================================
+             SCREEN 7: หน้าสรุปผลและใบประกาศเกียรติคุณ (Summary Screen)
+        =========================================== -->
+        <div id="page-summary" class="page-section glass-card rounded-[2.5rem] p-6 md:p-10 text-center">
+            <div class="text-6xl mb-3 animate-bounce">🏆</div>
+            <h1 class="text-3xl md:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-yellow-500 via-orange-500 to-red-500 mb-1">
+                MISSION CLEARED!
+            </h1>
+            <p class="text-lg md:text-xl text-violet-900 font-bold mb-6">สรุปผลการเรียนรู้ หน่วยที่ 1 อัลกอริทึมและการแก้ปัญหา</p>
+
+            <!-- Certificate Frame Card -->
+            <div class="bg-gradient-to-b from-amber-50 to-orange-50 rounded-[2rem] p-6 md:p-8 inline-block shadow-xl border-4 border-yellow-400 mb-8 w-full max-w-xl mx-auto relative overflow-hidden">
+                <div class="border-2 border-dashed border-amber-300 p-6 rounded-[1.5rem]">
+                    <div class="text-amber-700 text-xs font-black tracking-widest uppercase mb-1">CERTIFICATE OF ACHIEVEMENT</div>
+                    <h2 class="text-xl md:text-2xl font-black text-slate-800 mb-2">ประกาศนียบัตรนักแก้ปัญหาดีเด่น</h2>
+                    <p class="text-sm text-gray-600 mb-4">ขอมอบเกียรติบัตรนี้ให้ไว้เพื่อแสดงว่า</p>
+                    
+                    <div id="cert-student-name" class="text-2xl md:text-3xl font-black text-violet-900 mb-1 border-b-2 border-amber-300 pb-2 inline-block px-6">
+                        ด.ช. ปัญญา ดีเลิศ
+                    </div>
+                    <p class="text-xs text-gray-500 mb-4 mt-1">เลขที่ <span id="cert-student-id">1</span></p>
+
+                    <div class="bg-white/90 rounded-2xl p-4 shadow-inner mb-4 max-w-xs mx-auto border border-amber-200">
+                        <div class="text-xs text-gray-500 font-bold mb-1">คะแนนรวมที่ทำได้</div>
+                        <div class="text-4xl font-black text-violet-800">
+                            <span id="final-total-score">0</span> <span class="text-lg text-gray-500">/ 30</span>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-center gap-2 text-4xl mb-3">
+                        <span id="star-1" class="grayscale">⭐</span>
+                        <span id="star-2" class="grayscale">⭐</span>
+                        <span id="star-3" class="grayscale">⭐</span>
+                    </div>
+
+                    <div id="cert-rank-badge" class="bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white text-sm md:text-base py-2 px-6 rounded-full font-bold inline-block shadow">
+                        ยศ: ยอดนักแก้ปัญหา
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row justify-center items-center gap-4">
+                <button onclick="window.print()" onmouseenter="sfx.hover()" class="btn-game w-full sm:w-auto bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-black px-8 py-3.5 rounded-full border-b-4 border-blue-800 shadow-lg text-base md:text-lg flex items-center justify-center gap-2">
+                    <span>🖨️</span> พิมพ์ / บันทึกเกียรติบัตร
+                </button>
+                <button onclick="showPage(event, 'page-dashboard')" onmouseenter="sfx.hover()" class="btn-game w-full sm:w-auto bg-white text-violet-700 font-black px-8 py-3.5 rounded-full border-b-4 border-gray-300 shadow-lg text-base md:text-lg">
+                    🔄 กลับสู่แดชบอร์ด
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Script Logic -->
+    <script>
+        // Data Structure for 3 Main Stages
+        const stagesData = {
+            1: {
+                title: "ด่านที่ 1: การแก้ปัญหาในชีวิตประจำวัน",
+                quiz: [
+                    {
+                        question: "🕵️‍♂️ ถ้าเหล่านักล่าโค้ดเจอปัญหา \"กระเป๋านักเรียนหนักมากจนปวดหลัง\" ขั้นตอนแรกที่เราต้องทำคืออะไร?",
+                        options: [
+                            "ก. ยืมกระเป๋าเพื่อนมาใช้แทน",
+                            "ข. พิจารณาว่ามีหนังสือหรือของอะไรในกระเป๋าที่ไม่จำเป็นบ้าง",
+                            "ค. ลงมือแบกกระเป๋าต่อไปโดยไม่ทำอะไร"
+                        ],
+                        correct: 1,
+                        rationale: "ถูกต้อง! ขั้นตอนแรกของการแก้ปัญหาคือการพิจารณาทำความเข้าใจปัญหาและหาสาเหตุของปัญหา"
+                    },
+                    {
+                        question: "⏰ \"การกดตั้งนาฬิกาปลุกไว้ตอน 06.00 น.\" จัดอยู่ในขั้นตอนใดของการแก้ปัญหาการตื่นสาย?",
+                        options: [
+                            "ก. การวางแผนการแก้ปัญหา (หรือกำหนดวิธีการ)",
+                            "ข. การตรวจสอบผลลัพธ์",
+                            "ค. การระบุปัญหาที่ไม่ชัดเจน"
+                        ],
+                        correct: 0,
+                        rationale: "ถูกต้อง! การกดตั้งนาฬิกาปลุกเป็นการเตรียมการและวางแผนวิธีการแก้ปัญหาตื่นสาย"
+                    },
+                    {
+                        question: "🔍 หลังจากที่เราลงมือแก้ปัญหาเสร็จแล้ว ทำไมเราถึงต้องมีขั้นตอน \"ตรวจสอบผล\" ทุกครั้ง?",
+                        options: [
+                            "ก. เพื่อเช็กดูว่า ปัญหาได้รับการแก้ไขสำเร็จตามที่เราต้องการหรือไม่",
+                            "ข. เพื่อให้งานเสร็จช้าลงกว่าเดิม",
+                            "ค. เพื่อเพิ่มขั้นตอนให้ยากขึ้นโดยไม่จำเป็น"
+                        ],
+                        correct: 0,
+                        rationale: "ถูกต้อง! การตรวจสอบผลช่วยให้ทราบว่าวิธีแก้ปัญหานั้นได้ผลจริงหรือไม่"
+                    },
+                    {
+                        question: "🌧️ หากเราวางแผนว่าจะเดินกางร่มไปโรงเรียน แต่ลมพัดแรงจนร่มปลิวแก้ปัญหาไม่สำเร็จ เราควรทำอย่างไรต่อ?",
+                        options: [
+                            "ก. ย้อนกลับไปตรวจสอบและปรับปรุงวิธีการแก้ปัญหาใหม่ (เช่น เปลี่ยนไปใส่เสื้อกันฝน)",
+                            "ข. นั่งร้องไห้อยู่กับที่ไม่ยอมเดินทางต่อ",
+                            "ค. ไม่ไปโรงเรียนตลอดไป"
+                        ],
+                        correct: 0,
+                        rationale: "ถูกต้อง! เมื่อวิธีแรกไม่สำเร็จ ต้องย้อนกลับไปปรับปรุงหรือเลือกวิธีแก้ปัญหาใหม่"
+                    },
+                    {
+                        question: "💡 เพราะเหตุใดการ \"วางแผนก่อนลงมือทำ\" จึงดีกว่าการลงมือทำทันทีโดยไม่คิด?",
+                        options: [
+                            "ก. ช่วยให้แก้ปัญหาได้รวดเร็วขึ้น และลดข้อผิดพลาดให้น้อยลง",
+                            "ข. ทำให้งานซับซ้อนและยุ่งยากขึ้น",
+                            "ค. ใช้เวลาในการทำงานนานกว่าเดิม"
+                        ],
+                        correct: 0,
+                        rationale: "ถูกต้อง! การวางแผนอย่างเป็นระบบช่วยให้ทำงานได้เร็วและลดโอกาสผิดพลาด"
+                    }
+                ],
+                dndSteps: [
+                    { id: 1, name: "พิจารณาและทำความเข้าใจปัญหา", correctSlot: 1 },
+                    { id: 2, name: "วางแผนการแก้ปัญหา", correctSlot: 2 },
+                    { id: 3, name: "ลงมือแก้ปัญหา", correctSlot: 3 },
+                    { id: 4, name: "ตรวจสอบผลการแก้ปัญหา", correctSlot: 4 }
+                ]
+            },
+            2: {
+                title: "ด่านที่ 2: อัลกอริทึม (Algorithm)",
+                quiz: [
+                    {
+                        question: "🤖 ช่วยอธิบายให้หุ่นยนต์ Codey ฟังหน่อยว่า คำว่า \"อัลกอริทึม\" หมายถึงอะไรในภาษาแบบเข้าใจง่าย?",
+                        options: [
+                            "ก. ลำดับขั้นตอนการทำงานหรือการแก้ปัญหาที่ชัดเจนเป็นข้อๆ",
+                            "ข. การวาดภาพระบายสีให้สวยงาม",
+                            "ค. การเล่นเกมโดยไม่ต้องคิดวางแผน"
+                        ],
+                        correct: 0,
+                        rationale: "ถูกต้อง! อัลกอริทึมคือลำดับขั้นตอนการทำงานที่ชัดเจนเป็นข้อๆ เพื่อให้ได้ผลลัพธ์ที่ถูกต้อง"
+                    },
+                    {
+                        question: "🔮 ในผังงาน (Flowchart) ถ้าเห็นสัญลักษณ์รูป \"วงรี หรือ สี่เหลี่ยมมุมมน\" สัญลักษณ์นี้มีไว้บอกอะไรเรา?",
+                        options: [
+                            "ก. จุดเริ่มต้น (Start) หรือ จุดสิ้นสุด (End) ของการทำงาน",
+                            "ข. การประมวลผลคำนวณ",
+                            "ค. การตรวจสอบเงื่อนไข"
+                        ],
+                        correct: 0,
+                        rationale: "ถูกต้อง! สัญลักษณ์วงรี (Terminal) ใช้ระบุจุดเริ่มต้นและสิ้นสุดของ Flowchart"
+                    }
+                ],
+                matching: [
+                    { id: 1, left: "1. สัญลักษณ์วงรี (Terminal) 🟠", right: "D. จุดเริ่มต้น (Start) / จุดสิ้นสุด (End)" },
+                    { id: 2, left: "2. สัญลักษณ์สี่เหลี่ยมผืนผ้า (Process) 🟦", right: "A. การปฏิบัติงาน เช่น บีบยาสีฟัน, ต้มน้ำ" },
+                    { id: 3, left: "3. สัญลักษณ์สี่เหลี่ยมข้าวหลามตัด (Decision) 🔶", right: "E. การตัดสินใจ / ตรวจสอบเงื่อนไข" },
+                    { id: 4, left: "4. อัลกอริทึมแบบ \"การบอกเล่า\"", right: "B. เขียนข้อความอธิบายเป็นข้อๆ 1, 2, 3" },
+                    { id: 5, left: "5. อัลกอริทึมแบบ \"ภาพวาด\"", right: "C. ใช้ภาพวาดเรียงต่อกันเพื่อบอกลำดับเหตุการณ์" }
+                ]
+            },
+            3: {
+                title: "ด่านที่ 3: เกมการแก้ปัญหา",
+                matching: [
+                    { id: 1, left: "1. เกมจับผิดภาพ 2 ภาพ 🔍", right: "C. ทักษะการสังเกตและเก็บรายละเอียด" },
+                    { id: 2, left: "2. เกมเขาวงกต (Maze) 🌀", right: "A. ทักษะการวางแผนทิศทาง (ขึ้น/ลง/ซ้าย/ขวา)" },
+                    { id: 3, left: "3. เกมจัดกระเป๋า/บล็อก Tetris 🧱", right: "E. ทักษะการบริหารจัดการพื้นที่และมิติสัมพันธ์" },
+                    { id: 4, left: "4. เกม Sudoku (ตารางตัวเลข) 🔢", right: "B. ทักษะการคิดเชิงตรรกะและทำตามเงื่อนไข" },
+                    { id: 5, left: "5. เกมจับคู่สิ่งของที่สัมพันธ์กัน 🧩", right: "D. ทักษะการหาความสัมพันธ์และการจัดหมวดหมู่" }
+                ]
+            }
+        };
+
+        // Player State
+        let player = {
+            name: "",
+            id: "",
+            scores: { 1: 0, 2: 0, 3: 0 },
+            quizScores: { 1: 0, 2: 0, 3: 0 },
+            dndScores: { 1: 0, 2: 0, 3: 0 },
+            matchScores: { 1: 0, 2: 0, 3: 0 }
+        };
+
+        let currentStageNum = 1;
+        let currentQuizIndex = 0;
+
+        // Drag & Drop State for Stage 1
+        let dndState = {
+            placed: { 1: null, 2: null, 3: null, 4: null },
+            selectedCardId: null
+        };
+
+        // Matching State for Stage 2 & 3
+        let selectedMatchLeft = null;
+        let matchedPairs = [];
+
+        // AR Hand Tracking Variables
+        let arCameraActive = false;
+        let mediaStream = null;
+        let handsDetector = null;
+        let arVideo = null;
+        let arCanvas = null;
+        let arCtx = null;
+        let detectedHands = [];
+        let hoverTarget = null;
+        let hoverProgress = 0;
+        let isAnswerLocked = false;
+
+        // Sound System (Web Audio API Synthesizer)
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        let audioCtx;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new AudioContext();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        const sfx = {
+            playTone: function(freq, type, duration, vol = 0.08, slideFreq = null) {
+                if (!audioCtx) return;
+                try {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                    gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+                    
+                    if (slideFreq) {
+                        osc.frequency.exponentialRampToValueAtTime(slideFreq, audioCtx.currentTime + duration);
+                    }
+
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + duration);
+                } catch(e){}
+            },
+            hover: function() {
+                initAudio();
+                this.playTone(600, 'sine', 0.08, 0.02);
+            },
+            click: function() {
+                initAudio();
+                this.playTone(400, 'square', 0.08, 0.04);
+                setTimeout(() => this.playTone(800, 'square', 0.1, 0.04), 40);
+            },
+            error: function() {
+                initAudio();
+                this.playTone(180, 'sawtooth', 0.25, 0.08, 110);
+            },
+            success: function() {
+                initAudio();
+                const notes = [440, 554, 659, 880];
+                notes.forEach((freq, i) => {
+                    setTimeout(() => this.playTone(freq, 'square', 0.3, 0.04), i * 80);
+                });
+            }
+        };
+
+        function createParticles(e, color = '#a855f7') {
+            if (!e) return;
+            const numParticles = 10;
+            for (let i = 0; i < numParticles; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                const angle = Math.random() * Math.PI * 2;
+                const distance = 30 + Math.random() * 50;
+                const tx = Math.cos(angle) * distance;
+                const ty = Math.sin(angle) * distance;
+                const size = 5 + Math.random() * 6;
+
+                particle.style.width = `${size}px`;
+                particle.style.height = `${size}px`;
+                particle.style.backgroundColor = color;
+                particle.style.left = `${e.clientX}px`;
+                particle.style.top = `${e.clientY}px`;
+                particle.style.setProperty('--tx', `${tx}px`);
+                particle.style.setProperty('--ty', `${ty}px`);
+
+                document.body.appendChild(particle);
+                setTimeout(() => particle.remove(), 600);
+            }
+        }
+
+        function showPage(e, pageId) {
+            if (e) {
+                sfx.click();
+                createParticles(e, '#3b82f6');
+            }
+            const pages = document.querySelectorAll('.page-section');
+            pages.forEach(p => p.classList.remove('active'));
+            
+            setTimeout(() => {
+                const targetPage = document.getElementById(pageId);
+                if (targetPage) {
+                    targetPage.classList.add('active');
+                }
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }, 100);
+        }
+
+        function login(e) {
+            initAudio();
+            const name = document.getElementById('studentName').value;
+            const id = document.getElementById('studentId').value;
+            const errorMsg = document.getElementById('login-error');
+
+            if (name.trim() === '' || id.trim() === '') {
+                sfx.error();
+                errorMsg.classList.remove('hidden');
+                return;
+            }
+
+            errorMsg.classList.add('hidden');
+            player.name = name;
+            player.id = id;
+            document.getElementById('display-name').innerText = name;
+            
+            sfx.success();
+            createParticles(e, '#ec4899');
+            setTimeout(() => showPage(null, 'page-dashboard'), 400);
+        }
+
+        function updateDashboardUI() {
+            let total = player.scores[1] + player.scores[2] + player.scores[3];
+            document.getElementById('total-score-display').innerText = total;
+
+            for (let i = 1; i <= 3; i++) {
+                const badge = document.getElementById(`badge-stage-${i}`);
+                if (badge && (player.scores[i] > 0 || player.quizScores[i] > 0)) {
+                    badge.className = "absolute top-3 right-3 bg-emerald-500 text-white text-xs font-bold px-3 py-1 rounded-full shadow";
+                    badge.innerText = `ผ่านแล้ว (${player.scores[i]}/10)`;
+                }
+            }
+        }
+
+        function startStage(e, stageNum) {
+            sfx.click();
+            createParticles(e, '#8b5cf6');
+            currentStageNum = stageNum;
+
+            if (stageNum === 1) {
+                goToStage1Step(1);
+            } else {
+                initMatchingGame();
+                document.getElementById('matching-stage-header-title').innerText = stagesData[stageNum].title;
+                showPage(null, 'page-matching-stage');
+            }
+        }
+
+        function goToStage1Step(stepNum) {
+            initAudio();
+            if (stepNum === 1) {
+                showPage(null, 'page-stage1-step1');
+            } else if (stepNum === 2) {
+                showPage(null, 'page-stage1-step2');
+                initArCanvas();
+                loadQuizQuestion(0);
+            } else if (stepNum === 3) {
+                showPage(null, 'page-stage1-step3');
+                initDragAndDropStage1();
+            }
+        }
+
+        // AR Hand Tracking Setup
+        function initArCanvas() {
+            arVideo = document.getElementById('ar-webcam');
+            arCanvas = document.getElementById('ar-canvas');
+            if (arCanvas) {
+                arCtx = arCanvas.getContext('2d');
+                arCanvas.width = 640;
+                arCanvas.height = 480;
+                renderArLoop();
+            }
+
+            if (window.Hands && !handsDetector) {
+                handsDetector = new Hands({
+                    locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+                });
+                handsDetector.setOptions({
+                    maxNumHands: 2,
+                    modelComplexity: 1,
+                    minDetectionConfidence: 0.6,
+                    minTrackingConfidence: 0.6
+                });
+                handsDetector.onResults(onArHandResults);
+            }
+        }
+
+        async function toggleArCamera(e) {
+            sfx.click();
+            const btn = document.getElementById('toggle-camera-btn');
+            
+            if (arCameraActive) {
+                stopArCamera();
+                btn.innerHTML = '🎥 เปิดกล้อง AR';
+                document.getElementById('ar-hand-text').innerText = 'ปิดกล้องแล้ว (เล่นด้วยการแตะสัมผัส)';
+            } else {
+                try {
+                    btn.innerText = '⌛ กำลังเปิดกล้อง...';
+                    mediaStream = await navigator.mediaDevices.getUserMedia({
+                        video: { width: 640, height: 480, facingMode: 'user' }
+                    });
+                    arVideo.srcObject = mediaStream;
+                    await arVideo.play();
+                    arCameraActive = true;
+                    btn.innerHTML = '🔴 ปิดกล้อง AR';
+                    document.getElementById('ar-hand-text').innerText = 'กล้องพร้อมแล้ว ยื่นมือเข้ากล้องเลย!';
+                    processArVideoFrame();
+                } catch (err) {
+                    console.warn('Camera access error:', err);
+                    sfx.error();
+                    btn.innerHTML = '⚠️ ใช้ระบบแตะสัมผัสแทน';
+                    document.getElementById('ar-hand-text').innerText = 'ไม่พบกล้อง (สามารถกดแตะเลือกคำตอบได้)';
+                }
+            }
+        }
+
+        function stopArCamera() {
+            arCameraActive = false;
+            if (mediaStream) {
+                mediaStream.getTracks().forEach(track => track.stop());
+                mediaStream = null;
+            }
+        }
+
+        async function processArVideoFrame() {
+            if (!arCameraActive) return;
+            if (handsDetector && arVideo && arVideo.readyState >= 2) {
+                await handsDetector.send({ image: arVideo });
+            }
+            if (arCameraActive) {
+                requestAnimationFrame(processArVideoFrame);
+            }
+        }
+
+        function onArHandResults(results) {
+            detectedHands = [];
+            if (results.multiHandLandmarks && results.multiHandedness) {
+                for (let i = 0; i < results.multiHandLandmarks.length; i++) {
+                    const landmarks = results.multiHandLandmarks[i];
+                    const handedness = results.multiHandedness[i].label;
+                    const indexTip = landmarks[8];
+
+                    detectedHands.push({
+                        label: handedness === 'Left' ? 'มือซ้าย 🖐️' : 'มือขวา 🤚',
+                        side: handedness,
+                        x: (1 - indexTip.x) * arCanvas.width,
+                        y: indexTip.y * arCanvas.height
+                    });
+                }
+            }
+
+            const statusText = document.getElementById('ar-hand-text');
+            if (detectedHands.length > 0) {
+                statusText.innerText = `ตรวจพบ: ${detectedHands.map(h => h.label).join(' & ')}`;
+            } else if (arCameraActive) {
+                statusText.innerText = 'ยื่นมือซ้าย/มือขวาเข้ามาในกล้อง...';
+            }
+        }
+
+        function renderArLoop() {
+            if (!arCtx || !arCanvas) return;
+
+            arCtx.clearRect(0, 0, arCanvas.width, arCanvas.height);
+
+            if (arCameraActive && arVideo && arVideo.readyState >= 2) {
+                arCtx.save();
+                arCtx.scale(-1, 1);
+                arCtx.drawImage(arVideo, -arCanvas.width, 0, arCanvas.width, arCanvas.height);
+                arCtx.restore();
+            } else {
+                const grad = arCtx.createLinearGradient(0, 0, arCanvas.width, arCanvas.height);
+                grad.addColorStop(0, '#1e1b4b');
+                grad.addColorStop(1, '#311042');
+                arCtx.fillStyle = grad;
+                arCtx.fillRect(0, 0, arCanvas.width, arCanvas.height);
+
+                arCtx.fillStyle = '#a7f3d0';
+                arCtx.font = 'bold 20px Prompt, sans-serif';
+                arCtx.textAlign = 'center';
+                arCtx.fillText('🎮 โหมด AR Camera Interface', arCanvas.width / 2, arCanvas.height / 2 - 15);
+                arCtx.fillStyle = '#cbd5e1';
+                arCtx.font = '14px Prompt, sans-serif';
+                arCtx.fillText('กดปุ่ม "🎥 เปิดกล้อง AR" ด้านบนเพื่อเริ่มใช้มือเลือกคำตอบ', arCanvas.width / 2, arCanvas.height / 2 + 20);
+            }
+
+            if (currentStageNum === 1 && stagesData[1] && stagesData[1].quiz[currentQuizIndex]) {
+                const currentQuiz = stagesData[1].quiz[currentQuizIndex];
+                const options = currentQuiz.options;
+
+                const targetBoxes = [
+                    { id: 0, x: 20, y: arCanvas.height - 135, w: 190, h: 110, label: '🖐️ มือซ้าย (ข้อ 1)', color: '#8b5cf6', text: options[0] || '' },
+                    { id: 1, x: 225, y: arCanvas.height - 135, w: 190, h: 110, label: '🎯 ตรงกลาง (ข้อ 2)', color: '#06b6d4', text: options[1] || '' },
+                    { id: 2, x: 430, y: arCanvas.height - 135, w: 190, h: 110, label: '🤚 มือขวา (ข้อ 3)', color: '#ec4899', text: options[2] || '' }
+                ];
+
+                let currentHoverInFrame = null;
+
+                targetBoxes.forEach(box => {
+                    arCtx.save();
+                    arCtx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+                    arCtx.strokeStyle = box.color;
+                    arCtx.lineWidth = hoverTarget === box.id ? 5 : 3;
+                    
+                    drawRoundedRect(arCtx, box.x, box.y, box.w, box.h, 16);
+                    arCtx.fill();
+                    arCtx.stroke();
+
+                    arCtx.fillStyle = box.color;
+                    arCtx.font = 'bold 12px Prompt, sans-serif';
+                    arCtx.textAlign = 'left';
+                    arCtx.fillText(box.label, box.x + 10, box.y + 22);
+
+                    arCtx.fillStyle = '#ffffff';
+                    arCtx.font = 'bold 12px Prompt, sans-serif';
+                    wrapTextOnCanvas(arCtx, box.text, box.x + 10, box.y + 44, box.w - 20, 16);
+
+                    detectedHands.forEach(hand => {
+                        if (hand.x >= box.x && hand.x <= box.x + box.w && hand.y >= box.y && hand.y <= box.y + box.h) {
+                            currentHoverInFrame = box.id;
+                        }
+                    });
+
+                    if (hoverTarget === box.id && hoverProgress > 0) {
+                        arCtx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+                        arCtx.fillRect(box.x, box.y, (box.w * hoverProgress) / 100, box.h);
+                    }
+
+                    arCtx.restore();
+                });
+
+                if (!isAnswerLocked) {
+                    if (currentHoverInFrame !== null) {
+                        if (hoverTarget !== currentHoverInFrame) {
+                            hoverTarget = currentHoverInFrame;
+                            hoverProgress = 0;
+                        } else {
+                            hoverProgress += 4;
+                            if (hoverProgress >= 100) {
+                                isAnswerLocked = true;
+                                triggerArOptionSelect(hoverTarget);
+                                hoverProgress = 0;
+                                hoverTarget = null;
+                            }
+                        }
+                    } else {
+                        hoverTarget = null;
+                        hoverProgress = 0;
+                    }
+                }
+
+                detectedHands.forEach(hand => {
+                    arCtx.save();
+                    arCtx.beginPath();
+                    arCtx.arc(hand.x, hand.y, 16, 0, Math.PI * 2);
+                    arCtx.fillStyle = hand.side === 'Left' ? 'rgba(139, 92, 246, 0.8)' : 'rgba(236, 72, 153, 0.8)';
+                    arCtx.strokeStyle = '#ffffff';
+                    arCtx.lineWidth = 3;
+                    arCtx.fill();
+                    arCtx.stroke();
+
+                    arCtx.fillStyle = '#ffffff';
+                    arCtx.font = 'bold 12px Prompt, sans-serif';
+                    arCtx.textAlign = 'center';
+                    arCtx.fillText(hand.label, hand.x, hand.y - 22);
+                    arCtx.restore();
+                });
+            }
+
+            requestAnimationFrame(renderArLoop);
+        }
+
+        function triggerArOptionSelect(optionIdx) {
+            checkQuizAnswer(null, optionIdx);
+        }
+
+        function drawRoundedRect(ctx, x, y, width, height, radius) {
+            ctx.beginPath();
+            ctx.moveTo(x + radius, y);
+            ctx.lineTo(x + width - radius, y);
+            ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+            ctx.lineTo(x + width, y + height - radius);
+            ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+            ctx.lineTo(x + radius, y + height);
+            ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+            ctx.lineTo(x, y + radius);
+            ctx.quadraticCurveTo(x, y, x + radius, y);
+            ctx.closePath();
+        }
+
+        function wrapTextOnCanvas(ctx, text, x, y, maxWidth, lineHeight) {
+            const words = text.split(' ');
+            let line = '';
+            for (let n = 0; n < words.length; n++) {
+                const testLine = line + words[n] + ' ';
+                const metrics = ctx.measureText(testLine);
+                if (metrics.width > maxWidth && n > 0) {
+                    ctx.fillText(line, x, y);
+                    line = words[n] + ' ';
+                    y += lineHeight;
+                } else {
+                    line = testLine;
+                }
+            }
+            ctx.fillText(line, x, y);
+        }
+
+        // Quiz System (Part 1 / Page 2)
+        function loadQuizQuestion(index) {
+            currentQuizIndex = index;
+            isAnswerLocked = false;
+            hoverProgress = 0;
+            hoverTarget = null;
+
+            const quizList = stagesData[1].quiz;
+            const item = quizList[index];
+
+            document.getElementById('quiz-progress-text').innerText = `ข้อที่ ${index + 1} / ${quizList.length}`;
+            document.getElementById('hud-q-num').innerText = index + 1;
+            document.getElementById('quiz-question-text').innerText = item.question;
+            document.getElementById('ar-score-text').innerText = player.quizScores[1] || 0;
+
+            const container = document.getElementById('quiz-options-container');
+            container.innerHTML = '';
+
+            const feedbackBox = document.getElementById('quiz-feedback-box');
+            feedbackBox.classList.add('hidden');
+            document.getElementById('quiz-next-btn').classList.add('hidden');
+
+            item.options.forEach((optText, optIdx) => {
+                const btn = document.createElement('button');
+                btn.className = "btn-game w-full text-left p-3 rounded-xl border-2 border-violet-200 bg-white font-bold text-gray-800 text-xs md:text-sm transition-all shadow-sm flex items-center gap-2";
+                btn.innerHTML = `<span class="w-6 h-6 rounded-full bg-violet-600 text-white flex items-center justify-center font-black text-xs shrink-0">${optIdx + 1}</span> <span>${optText}</span>`;
+                btn.onclick = (e) => checkQuizAnswer(e, optIdx);
+                container.appendChild(btn);
+            });
+        }
+
+        function checkQuizAnswer(e, chosenIdx) {
+            if (isAnswerLocked && e) return;
+            isAnswerLocked = true;
+
+            const quizList = stagesData[1].quiz;
+            const item = quizList[currentQuizIndex];
+            const container = document.getElementById('quiz-options-container');
+            const buttons = container.querySelectorAll('button');
+
+            buttons.forEach(btn => btn.style.pointerEvents = 'none');
+
+            const feedbackBox = document.getElementById('quiz-feedback-box');
+            feedbackBox.classList.remove('hidden');
+
+            if (chosenIdx === item.correct) {
+                sfx.success();
+                if (e) createParticles(e, '#10b981');
+                if (buttons[chosenIdx]) {
+                    buttons[chosenIdx].className = "w-full text-left p-3 rounded-xl border-2 border-emerald-500 bg-emerald-100 font-bold text-emerald-900 text-xs md:text-sm shadow-sm flex items-center gap-2";
+                }
+                
+                feedbackBox.className = "p-4 rounded-2xl mb-2 font-bold text-sm border-2 bg-emerald-50 border-emerald-300 text-emerald-800";
+                feedbackBox.innerHTML = `✅ ${item.rationale}`;
+
+                player.quizScores[1] = (player.quizScores[1] || 0) + 1;
+            } else {
+                sfx.error();
+                if (buttons[chosenIdx]) {
+                    buttons[chosenIdx].className = "w-full text-left p-3 rounded-xl border-2 border-rose-500 bg-rose-100 font-bold text-rose-900 text-xs md:text-sm shadow-sm flex items-center gap-2";
+                }
+                if (buttons[item.correct]) {
+                    buttons[item.correct].className = "w-full text-left p-3 rounded-xl border-2 border-emerald-500 bg-emerald-50 font-bold text-emerald-900 text-xs md:text-sm shadow-sm flex items-center gap-2";
+                }
+
+                feedbackBox.className = "p-4 rounded-2xl mb-2 font-bold text-sm border-2 bg-rose-50 border-rose-300 text-rose-800";
+                feedbackBox.innerHTML = `❌ ยังไม่ถูกต้องนะ! <br><span class="text-xs text-gray-700 font-normal">${item.rationale}</span>`;
+            }
+
+            document.getElementById('ar-score-text').innerText = player.quizScores[1] || 0;
+            player.scores[1] = (player.quizScores[1] || 0) + (player.dndScores[1] || 0);
+
+            const nextBtn = document.getElementById('quiz-next-btn');
+            nextBtn.classList.remove('hidden');
+            if (currentQuizIndex >= quizList.length - 1) {
+                nextBtn.innerText = "ไปทำกิจกรรมลากวาง (หน้า 3/3) ➔";
+                nextBtn.onclick = () => goToStage1Step(3);
+            } else {
+                nextBtn.innerText = "ข้อถัดไป ➔";
+                nextBtn.onclick = nextQuizQuestion;
+            }
+        }
+
+        function nextQuizQuestion() {
+            sfx.click();
+            loadQuizQuestion(currentQuizIndex + 1);
+        }
+
+        // Drag and Drop Logic (Stage 1 / Page 3)
+        function initDragAndDropStage1() {
+            dndState = {
+                placed: { 1: null, 2: null, 3: null, 4: null },
+                selectedCardId: null
+            };
+            document.getElementById('dnd-status-msg').innerText = '';
+            document.getElementById('dnd-score-text').innerText = player.dndScores[1] || 0;
+
+            renderDndPool();
+            renderDndSlots();
+        }
+
+        function renderDndPool() {
+            const poolContainer = document.getElementById('dnd-cards-pool');
+            poolContainer.innerHTML = '';
+
+            const items = stagesData[1].dndSteps.filter(step => {
+                return !Object.values(dndState.placed).some(p => p && p.id === step.id);
+            });
+
+            const shuffled = [...items].sort(() => Math.random() - 0.5);
+
+            shuffled.forEach(step => {
+                const card = document.createElement('div');
+                card.draggable = true;
+                card.dataset.id = step.id;
+                card.className = `dnd-card bg-white p-3 rounded-2xl border-2 border-violet-300 font-bold text-xs md:text-sm text-violet-900 shadow-sm flex items-center gap-2 ${dndState.selectedCardId === step.id ? 'selected' : ''}`;
+                card.innerHTML = `<span>🧩</span> <span>${step.name}</span>`;
+
+                card.ondragstart = (e) => {
+                    e.dataTransfer.setData('text/plain', step.id);
+                };
+
+                card.onclick = (e) => {
+                    sfx.click();
+                    if (dndState.selectedCardId === step.id) {
+                        dndState.selectedCardId = null;
+                    } else {
+                        dndState.selectedCardId = step.id;
+                    }
+                    renderDndPool();
+                    renderDndSlots();
+                };
+
+                poolContainer.appendChild(card);
+            });
+        }
+
+        function renderDndSlots() {
+            const slotsContainer = document.getElementById('dnd-slots-container');
+            slotsContainer.innerHTML = '';
+
+            for (let slotNum = 1; slotNum <= 4; slotNum++) {
+                const slot = document.createElement('div');
+                const placedItem = dndState.placed[slotNum];
+
+                slot.className = `dnd-slot min-h-[60px] p-3 rounded-2xl border-2 ${placedItem ? 'border-violet-500 bg-violet-50' : 'border-dashed border-gray-300 bg-gray-50'} flex items-center justify-between font-bold text-xs md:text-sm`;
+
+                slot.ondragover = (e) => e.preventDefault();
+                slot.ondrop = (e) => {
+                    e.preventDefault();
+                    const stepId = parseInt(e.dataTransfer.getData('text/plain'));
+                    placeCardInSlot(stepId, slotNum);
+                };
+
+                slot.onclick = () => {
+                    if (dndState.selectedCardId) {
+                        placeCardInSlot(dndState.selectedCardId, slotNum);
+                        dndState.selectedCardId = null;
+                    } else if (placedItem) {
+                        dndState.placed[slotNum] = null;
+                        sfx.click();
+                        renderDndPool();
+                        renderDndSlots();
+                    }
+                };
+
+                if (placedItem) {
+                    slot.innerHTML = `<div class="flex items-center gap-2 text-violet-900"><span class="w-6 h-6 rounded-full bg-violet-600 text-white flex items-center justify-center text-xs font-black">${slotNum}</span><span>${placedItem.name}</span></div><span class="text-rose-500 text-xs font-bold cursor-pointer">❌ คืน</span>`;
+                } else {
+                    slot.innerHTML = `<span class="text-gray-400 font-medium">ขั้นตอนที่ ${slotNum} (แตะหรือวางที่นี่)</span>`;
+                }
+
+                slotsContainer.appendChild(slot);
+            }
+        }
+
+        function placeCardInSlot(stepId, slotNum) {
+            sfx.click();
+            const stepObj = stagesData[1].dndSteps.find(s => s.id === stepId);
+            
+            for (let s in dndState.placed) {
+                if (dndState.placed[s] && dndState.placed[s].id === stepId) {
+                    dndState.placed[s] = null;
+                }
+            }
+
+            dndState.placed[slotNum] = stepObj;
+            renderDndPool();
+            renderDndSlots();
+        }
+
+        function checkDragAndDropStage1(e) {
+            let correctCount = 0;
+            for (let slotNum = 1; slotNum <= 4; slotNum++) {
+                const item = dndState.placed[slotNum];
+                if (item && item.correctSlot === slotNum) {
+                    correctCount++;
+                }
+            }
+
+            const statusMsg = document.getElementById('dnd-status-msg');
+
+            if (correctCount === 4) {
+                sfx.success();
+                if (e) createParticles(e, '#10b981');
+                player.dndScores[1] = 5;
+                statusMsg.className = "text-center font-bold text-sm text-emerald-600";
+                statusMsg.innerText = "🎉 ถูกต้องสมบูรณ์แบบทั้ง 4 ขั้นตอน! (+5 คะแนนเต็ม)";
+            } else {
+                sfx.error();
+                player.dndScores[1] = Math.floor((correctCount / 4) * 5);
+                statusMsg.className = "text-center font-bold text-sm text-rose-600";
+                statusMsg.innerText = `⚠️ ถูกต้อง ${correctCount} จาก 4 ขั้นตอน ลองเรียงใหม่อีกครั้งนะ!`;
+            }
+
+            document.getElementById('dnd-score-text').innerText = player.dndScores[1];
+            player.scores[1] = (player.quizScores[1] || 0) + player.dndScores[1];
+            updateDashboardUI();
+        }
+
+        // Matching System (Stage 2 & 3)
+        function initMatchingGame() {
+            selectedMatchLeft = null;
+            matchedPairs = [];
+            player.matchScores[currentStageNum] = 0;
+            document.getElementById('matching-status-msg').innerText = '';
+            document.getElementById('matching-current-score').innerText = 0;
+
+            const data = stagesData[currentStageNum].matching || [];
+            const leftContainer = document.getElementById('matching-left-list');
+            const rightContainer = document.getElementById('matching-right-list');
+
+            leftContainer.innerHTML = '';
+            rightContainer.innerHTML = '';
+
+            const shuffledRight = [...data].sort(() => Math.random() - 0.5);
+
+            data.forEach(item => {
+                const btn = document.createElement('div');
+                btn.dataset.id = item.id;
+                btn.className = "match-card p-3 rounded-2xl border-2 border-violet-200 bg-white font-bold text-gray-800 text-xs md:text-sm cursor-pointer hover:border-violet-400 transition-all shadow-sm";
+                btn.innerText = item.left;
+                btn.onclick = (e) => selectMatchLeft(e, item.id, btn);
+                leftContainer.appendChild(btn);
+            });
+
+            shuffledRight.forEach(item => {
+                const btn = document.createElement('div');
+                btn.dataset.id = item.id;
+                btn.className = "match-card p-3 rounded-2xl border-2 border-fuchsia-200 bg-white font-bold text-gray-800 text-xs md:text-sm cursor-pointer hover:border-fuchsia-400 transition-all shadow-sm";
+                btn.innerText = item.right;
+                btn.onclick = (e) => selectMatchRight(e, item.id, btn);
+                rightContainer.appendChild(btn);
+            });
+        }
+
+        function selectMatchLeft(e, id, element) {
+            sfx.click();
+            document.querySelectorAll('#matching-left-list .match-card').forEach(el => el.classList.remove('selected'));
+            selectedMatchLeft = { id: id, element: element };
+            element.classList.add('selected');
+        }
+
+        function selectMatchRight(e, id, element) {
+            if (!selectedMatchLeft) {
+                sfx.hover();
+                document.getElementById('matching-status-msg').innerText = '💡 กรุณาคลิกเลือกข้อความฝั่งซ้ายก่อนนะ!';
+                return;
+            }
+
+            if (selectedMatchLeft.id === id) {
+                sfx.success();
+                createParticles(e, '#10b981');
+
+                selectedMatchLeft.element.classList.remove('selected');
+                selectedMatchLeft.element.classList.add('matched');
+                element.classList.add('matched');
+
+                matchedPairs.push(id);
+                player.matchScores[currentStageNum] = matchedPairs.length * 2;
+                player.scores[currentStageNum] = player.matchScores[currentStageNum];
+                
+                document.getElementById('matching-current-score').innerText = player.scores[currentStageNum];
+                document.getElementById('matching-status-msg').innerText = `✨ จับคู่ถูกต้อง! [สำเร็จ ${matchedPairs.length}/5 คู่]`;
+                selectedMatchLeft = null;
+
+                if (matchedPairs.length === 5) {
+                    document.getElementById('matching-status-msg').innerText = '🎉 สุดยอดมาก! คุณจับคู่ครบทั้งหมด 10 คะแนนเต็ม';
+                }
+            } else {
+                sfx.error();
+                document.getElementById('matching-status-msg').innerText = '❌ จับคู่ยังไม่ถูกต้อง ลองคิดอีกทีนะ!';
+                selectedMatchLeft.element.classList.remove('selected');
+                selectedMatchLeft = null;
+            }
+        }
+
+        function finishStageAndReturn(e) {
+            sfx.success();
+            createParticles(e, '#f59e0b');
+            updateDashboardUI();
+            setTimeout(() => showPage(null, 'page-dashboard'), 300);
+        }
+
+        function finishAllStages(e) {
+            sfx.success();
+            createParticles(e, '#ec4899');
+
+            updateDashboardUI();
+            const total = player.scores[1] + player.scores[2] + player.scores[3];
+
+            document.getElementById('cert-student-name').innerText = player.name || "นักเรียนยอดเยี่ยม";
+            document.getElementById('cert-student-id').innerText = player.id || "1";
+            document.getElementById('final-total-score').innerText = total;
+
+            const s1 = document.getElementById('star-1');
+            const s2 = document.getElementById('star-2');
+            const s3 = document.getElementById('star-3');
+            const rankBadge = document.getElementById('cert-rank-badge');
+
+            s1.className = "grayscale";
+            s2.className = "grayscale";
+            s3.className = "grayscale";
+
+            if (total >= 10) s1.className = "text-yellow-400 animate-bounce";
+            if (total >= 20) s2.className = "text-yellow-400 animate-bounce";
+            if (total >= 28) s3.className = "text-yellow-400 animate-bounce";
+
+            if (total >= 25) {
+                rankBadge.innerText = "ยศ: ปรมาจารย์นักแก้ปัญหา 🏆";
+            } else if (total >= 15) {
+                rankBadge.innerText = "ยศ: ยอดนักคิดคำนวณ ⚡";
+            } else {
+                rankBadge.innerText = "ยศ: นักผจญภัยฝึกหัด 🌟";
+            }
+
+            setTimeout(() => showPage(null, 'page-summary'), 300);
+        }
+
+        function openExternalLink(e, url) {
+            sfx.click();
+            createParticles(e, '#10b981');
+            
+            const msg = document.createElement('div');
+            msg.className = 'fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-gray-900/95 backdrop-blur-md text-white px-8 py-6 rounded-3xl shadow-2xl z-50 text-lg md:text-xl font-bold flex flex-col items-center gap-4 border border-violet-400/30';
+            msg.innerHTML = '<span class="text-5xl animate-spin">🌀</span><p>กำลังเปิดแบบทดสอบ...</p>';
+            document.body.appendChild(msg);
+            
+            setTimeout(() => {
+                msg.remove();
+                if (url && url !== '#') {
+                    window.open(url, '_blank');
+                }
+            }, 800);
+        }
+
+        document.body.addEventListener('mousedown', initAudio, { once: true });
+    </script>
+</body>
+</html>
